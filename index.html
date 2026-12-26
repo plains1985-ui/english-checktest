@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学楽塾プレインズ 英語「現在地＆遡り」総合診断 v4.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'] } } }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.25s ease-out forwards; }
+    details summary::-webkit-details-marker { display: none; }
+    details[open] summary .chev { transform: rotate(180deg); }
+  </style>
+  <!-- 外部問題データファイル（同じフォルダに置くだけで自動読み込み） -->
+  <script src="english_questions.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-xs shrink-0">E</div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">英語「現在地＆遡り」総合診断</h1>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">v4.0</span>
+        </div>
+        <p class="text-[11px] text-slate-500 font-medium">学楽塾プレインズ ｜ 全25単元の箱＆問題データ分離（english_questions.js）</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap justify-end">
+      <button onclick="openImportModal()" class="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-lg transition">
+        <span>📥 結果コード読込</span>
+      </button>
+      <button onclick="openFoundationModal()" class="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-lg transition">
+        <span>📘 全25単元マップ</span>
+      </button>
+      <button onclick="openHistoryModal()" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition">
+        <span>履歴</span>
+        <span id="historyCountBadge" class="bg-emerald-600 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6">
+
+    <!-- データ未読み込み警告 -->
+    <div id="missingDataAlert" class="hidden mb-4 bg-rose-50 border-2 border-rose-400 text-rose-900 rounded-2xl p-4 text-xs sm:text-sm font-bold">
+      ⚠️ 問題データファイル（<code>english_questions.js</code>）が見つかりません。<code>english_diagnosis_v3.html</code> と同じフォルダに置いてから再読み込みしてください。
+    </div>
+
+    <!-- ① スタート画面 -->
+    <section id="viewStart" class="fade-in space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-xs space-y-5">
+        <div class="space-y-1.5">
+          <span class="inline-block text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">本体HTML ＋ 別ファイル問題データ構成</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">目的に合わせて診断モードを選ぼう</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <strong>⚡スピード診断</strong>は学期カードで範囲指定、<strong>🔍じっくり診断</strong>は英文法確認マップ準拠の<strong>全25単元の独立した箱（＋単語・読解）</strong>からポチッと選べます。問題を追加するときは <code>english_questions.js</code> を編集するだけでOKです。
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">お名前（ニックネーム可）</label>
+          <input type="text" id="studentNameInput" placeholder="例：山田 太郎" class="w-full sm:w-80 text-sm px-3.5 py-2.5 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <!-- モード切替 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button type="button" id="modeBtnSpeed" onclick="selectMode('speed')" class="text-left p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50 ring-2 ring-emerald-100 transition">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-sm font-extrabold text-emerald-950">⚡ スピード診断</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">体験・初回向け</span>
+            </div>
+            <p class="text-xs text-emerald-900/80 leading-relaxed">超基礎〜中3・3学期のカードで上限範囲を指定し、各単元の代表問題を出題します。</p>
+          </button>
+          <button type="button" id="modeBtnDeep" onclick="selectMode('deep')" class="text-left p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-sm font-extrabold text-slate-900">🔍 じっくり診断</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">全25単元の箱から選択</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed"><strong>「学期から選ぶ」</strong>または<strong>「単元の箱（全25単元＋単語・読解）から選ぶ」</strong>でピンポイント出題します。</p>
+          </button>
+        </div>
+
+        <!-- スピード診断設定 -->
+        <div id="panelSpeedConfig" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <label class="block text-xs font-bold text-slate-700">どこまで診断するか選ぼう（ポチッと選択）</label>
+            <span id="speedSelectedSummary" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full"></span>
+          </div>
+          <div id="speedTermCards" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+        </div>
+
+        <!-- じっくり診断設定 -->
+        <div id="panelDeepConfig" class="hidden bg-indigo-50/60 border border-indigo-200 rounded-2xl p-4 space-y-4">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="deepAxisUnit" onclick="selectDeepAxis('unit')" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white transition">📚 単元の箱から選ぶ（全27箱）</button>
+            <button type="button" id="deepAxisTerm" onclick="selectDeepAxis('term')" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">📅 学期から選ぶ</button>
+          </div>
+
+          <div id="deepUnitPicker" class="space-y-2.5">
+            <label class="block text-xs font-bold text-indigo-950">チェックしたい単元の箱をポチッと選ぼう</label>
+            <div id="deepUnitCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2"></div>
+          </div>
+
+          <div id="deepTermPicker" class="hidden space-y-2.5">
+            <label class="block text-xs font-bold text-indigo-950">チェックしたい学期をポチッと選ぼう</label>
+            <div id="deepTermCards" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+            <div id="deepTermUnitsPreview" class="text-[11px] font-semibold text-indigo-800 bg-white/90 border border-indigo-200 rounded-lg px-3 py-2"></div>
+          </div>
+        </div>
+
+        <button onclick="startQuiz()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base rounded-xl shadow-sm transition active:scale-[0.99]">
+          診断テストをスタートする →
+        </button>
+      </div>
+    </section>
+
+    <!-- ② テスト画面 -->
+    <section id="viewQuiz" class="hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
+        <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-600">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="quizModeBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700"></span>
+            <span id="quizStageBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"></span>
+            <span id="quizDomainBadge" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
+            <span id="quizProgressText">1 / 1 問目</span>
+          </div>
+          <button onclick="abortQuiz()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+            <span>✕ 途中でやめる</span>
+          </button>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="quizProgressBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 4%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 shadow-sm space-y-6">
+        <div class="space-y-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="qUnitTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200"></span>
+            <span id="qIdTag" class="text-[11px] font-mono text-slate-400"></span>
+          </div>
+          <div id="qPassageBox" class="hidden bg-slate-50 border-l-4 border-emerald-600 border border-slate-200 rounded-xl p-4 text-sm sm:text-base font-medium text-slate-900 leading-relaxed"></div>
+          <h3 id="qPrompt" class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed"></h3>
+        </div>
+
+        <div id="qOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="qReorderArea" class="hidden space-y-3">
+          <div class="text-xs font-bold text-indigo-700">👇 下の単語をタップして正しい語順に並べよう（上の単語をタップで取り消し）</div>
+          <div class="text-[11px] font-semibold text-slate-500">※ヒントにならないよう、文頭に来る単語もすべて小文字で表示しています（固有名詞・I は除く）。</div>
+          <div id="reorderAssembled" class="min-h-[58px] bg-indigo-50/50 border-2 border-indigo-400 rounded-xl p-3 flex flex-wrap items-center gap-2"></div>
+          <div id="reorderBank" class="flex flex-wrap gap-2 pt-1"></div>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button onclick="clearReorder()" class="px-3.5 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">クリア</button>
+            <button onclick="submitReorder()" class="px-5 py-2.5 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition active:scale-[0.99]">決定して次へ →</button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <button id="prevBtn" onclick="prevQuestion()" class="px-4 py-3 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition disabled:opacity-40 shrink-0">← 前の問題</button>
+            <button onclick="toggleDontKnowPanel()" class="flex-1 py-3 px-4 text-sm font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 rounded-xl transition shadow-xs active:scale-[0.99]">わからない（理由を選んで次へ） ▼</button>
+          </div>
+          <div id="dontKnowPanel" class="hidden bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
+            <div class="text-[11px] font-bold text-amber-900">どうわからなかったか、いちばん近いものを選んでね：</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="markDontKnowWithReason('単語の意味がわからない')" class="text-left px-3 py-2 text-xs font-bold text-amber-950 bg-white hover:bg-amber-100 border border-amber-300 rounded-lg transition">📖 単語の意味がわからない</button>
+              <button onclick="markDontKnowWithReason('文法のルール・語順がわからない')" class="text-left px-3 py-2 text-xs font-bold text-amber-950 bg-white hover:bg-amber-100 border border-amber-300 rounded-lg transition">🧩 文法・語順がわからない</button>
+              <button onclick="markDontKnowWithReason('英文全体・設問の意味がとれない')" class="text-left px-3 py-2 text-xs font-bold text-amber-950 bg-white hover:bg-amber-100 border border-amber-300 rounded-lg transition">🤔 英文・設問の意味がとれない</button>
+              <button onclick="markDontKnowWithReason('まだ習っていない／完全に忘れた')" class="text-left px-3 py-2 text-xs font-bold text-amber-950 bg-white hover:bg-amber-100 border border-amber-300 rounded-lg transition">💭 習っていない／完全に忘れた</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ 診断結果画面 -->
+    <section id="viewResult" class="hidden fade-in space-y-5 pb-12">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span id="resultModePill" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">診断完了</span>
+            <h2 id="resultTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">英語診断レポート</h2>
+            <p id="resultSub" class="text-xs text-slate-500 mt-0.5"></p>
+          </div>
+          <div class="text-left sm:text-right bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 shrink-0">
+            <div class="text-[11px] font-bold text-slate-500">正答数</div>
+            <div id="resultScore" class="text-2xl font-extrabold text-emerald-700">0 / 0</div>
+          </div>
+        </div>
+        <div id="upstreamAlert" class="rounded-2xl p-4 sm:p-5 border-2"></div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="copyShareCode()" class="flex-1 min-w-[220px] inline-flex items-center justify-center gap-1.5 bg-[#06C755] hover:bg-[#05b34c] text-white font-bold text-sm py-3 px-4 rounded-xl shadow-sm transition active:scale-[0.99]">📤 診断結果を先生に送る（コピー）</button>
+          <button onclick="copyCrmReport()" class="inline-flex items-center justify-center gap-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 font-bold text-xs py-2.5 px-3.5 rounded-xl transition">📋 テキストでコピー（講師用）</button>
+          <button onclick="restartToStart()" class="inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 px-3.5 rounded-xl transition">最初からやり直す</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">📊 分野別バランス（単語 ／ 文法 ／ 読解）</h3>
+        <div id="domainBarChart" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <h3 id="groupChartTitle" class="text-sm font-bold text-slate-900">📈 習熟グラフ</h3>
+        <div id="groupBarChart" class="space-y-2.5 pt-1"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="text-sm font-bold text-slate-900">単元ごとの「指導ポイント」＆「口頭説明チェック」</h3>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg cursor-pointer select-none transition">
+            <input type="checkbox" id="hideCorrectCheckbox" checked onchange="renderDetailBreakdown()" class="w-4 h-4 accent-emerald-600 rounded">
+            <span>正解した問題は省く</span>
+          </label>
+        </div>
+        <div id="detailBreakdown" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- モーダル群 -->
+  <div id="foundationModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-indigo-600 text-white flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-sm sm:text-base">📘 全25単元＋単語・読解 マップ一覧</h3>
+        <button onclick="document.getElementById('foundationModal').classList.add('hidden')" class="text-white/80 hover:text-white text-lg">✕</button>
+      </div>
+      <div id="foundationList" class="p-4 overflow-y-auto flex-1 space-y-2"></div>
+    </div>
+  </div>
+
+  <div id="historyModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-emerald-600 text-white flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-sm sm:text-base">英語診断履歴</h3>
+        <button onclick="document.getElementById('historyModal').classList.add('hidden')" class="text-white/80 hover:text-white text-lg">✕</button>
+      </div>
+      <div id="historyList" class="p-4 overflow-y-auto flex-1 space-y-2.5"></div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+        <button onclick="clearHistory()" class="text-xs font-bold text-rose-600 hover:underline">履歴をすべて消去</button>
+        <button onclick="document.getElementById('historyModal').classList.add('hidden')" class="px-4 py-1.5 text-xs font-bold bg-white border border-slate-300 rounded-lg text-slate-700">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="importModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-3.5 bg-emerald-600 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm sm:text-base">📥 生徒の結果コードを読み込んで再現</h3>
+        <button onclick="document.getElementById('importModal').classList.add('hidden')" class="text-white/80 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <textarea id="importCodeInput" rows="6" placeholder="ここに PLAINS_ENG_DIAG:{...} を貼り付けてください..." class="w-full text-xs font-mono px-3 py-2.5 border border-slate-300 rounded-xl bg-slate-50"></textarea>
+        <div class="flex justify-end gap-2">
+          <button onclick="document.getElementById('importModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-lg">キャンセル</button>
+          <button onclick="importDiagCode()" class="px-5 py-2 text-xs font-bold text-white bg-emerald-600 rounded-lg">読み込んで結果を見る</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY_HISTORY = 'plains_eng_diag_history_v3';
+    const GRADE_LABELS = { 'base': '超基礎・土台', 'g1': '中1', 'g2': '中2', 'g3': '中3・入試' };
+    const GRADE_ORDER = ['base', 'g1', 'g2', 'g3'];
+    const DOMAIN_LABELS = { 'vocab': '単語・語彙', 'grammar': '英文法', 'reading': '読解・思考' };
+
+    let TERM_OPTIONS = [];
+    let UNITS = [];
+    let QUESTIONS = [];
+    let UNIT_MAP = {};
+    let QUESTION_MAP = {};
+
+    let selectedMode = 'speed';
+    let selectedDeepAxis = 'unit';
+    let selectedSpeedTerm = '3-3';
+    let selectedDeepTerm = '2-2';
+    let selectedDeepUnit = 'G01';
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let answers = {};
+    let reorderSelection = [];
+    let currentStudentName = '';
+    let currentSessionMeta = { mode: 'speed', label: '全範囲', axis: 'grade' };
+    let lastReport = null;
+
+    function init() {
+      if (!window.PLAINS_ENG_TERMS || !window.PLAINS_ENG_UNITS || !window.PLAINS_ENG_QUESTIONS) {
+        document.getElementById('missingDataAlert').classList.remove('hidden');
+        return;
+      }
+      TERM_OPTIONS = window.PLAINS_ENG_TERMS;
+      UNITS = window.PLAINS_ENG_UNITS;
+      QUESTIONS = window.PLAINS_ENG_QUESTIONS;
+      UNIT_MAP = {}; UNITS.forEach(u => { UNIT_MAP[u.id] = u; });
+      QUESTION_MAP = {}; QUESTIONS.forEach(q => { QUESTION_MAP[q.id] = q; });
+
+      renderSpeedTermCards();
+      renderDeepUnitCards();
+      renderDeepTermCards();
+      updateDeepTermPreview();
+      renderFoundationModalList();
+      updateHistoryBadge();
+    }
+
+    function renderSpeedTermCards() {
+      const container = document.getElementById('speedTermCards');
+      const maxIdx = TERM_OPTIONS.findIndex(t => t.id === selectedSpeedTerm);
+      container.innerHTML = TERM_OPTIONS.map((t, idx) => {
+        const isSel = t.id === selectedSpeedTerm;
+        const isInc = idx <= maxIdx;
+        const qCnt = QUESTIONS.filter(q => q.quick && TERM_OPTIONS.findIndex(x => x.id === UNIT_MAP[q.unitId]?.term) <= idx).length;
+        const cls = isSel ? 'bg-emerald-600 text-white border-emerald-700 ring-2 ring-emerald-200' : (isInc ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-white text-slate-600 border-slate-200');
+        return `<button type="button" onclick="selectedSpeedTerm='${t.id}';renderSpeedTermCards();" class="p-2.5 rounded-xl border text-left transition ${cls}">
+          <div class="text-[11px] font-extrabold leading-tight">${t.label}</div>
+          <div class="text-[10px] mt-1 ${isSel ? 'text-emerald-100' : 'text-slate-400'} font-semibold">代表${qCnt}問</div>
+        </button>`;
+      }).join('');
+      const total = QUESTIONS.filter(q => q.quick && TERM_OPTIONS.findIndex(x => x.id === UNIT_MAP[q.unitId]?.term) <= maxIdx).length;
+      document.getElementById('speedSelectedSummary').textContent = `${TERM_OPTIONS[maxIdx]?.label || ''}まで（計${total}問）`;
+    }
+
+    function renderDeepUnitCards() {
+      const container = document.getElementById('deepUnitCards');
+      container.innerHTML = UNITS.map(u => {
+        const isSel = u.id === selectedDeepUnit;
+        const tLabel = TERM_OPTIONS.find(t => t.id === u.term)?.label || u.term;
+        const qCnt = QUESTIONS.filter(q => q.unitId === u.id).length;
+        const cls = isSel ? 'bg-indigo-600 text-white border-indigo-700 ring-2 ring-indigo-200' : 'bg-white text-slate-800 border-indigo-200 hover:bg-indigo-50';
+        return `<button type="button" onclick="selectedDeepUnit='${u.id}';renderDeepUnitCards();" class="p-2.5 rounded-xl border text-left transition flex flex-col justify-between gap-1 ${cls}">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold ${isSel ? 'text-indigo-100' : 'text-indigo-600'}">${u.id} / ${tLabel}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isSel ? 'bg-white/20 text-white' : 'bg-indigo-50 text-indigo-700'}">${qCnt}問</span>
+          </div>
+          <div class="text-xs font-extrabold leading-snug">${u.name}</div>
+        </button>`;
+      }).join('');
+    }
+
+    function renderDeepTermCards() {
+      const container = document.getElementById('deepTermCards');
+      container.innerHTML = TERM_OPTIONS.map(t => {
+        const isSel = t.id === selectedDeepTerm;
+        const qCnt = QUESTIONS.filter(q => UNIT_MAP[q.unitId]?.term === t.id).length;
+        const cls = isSel ? 'bg-indigo-600 text-white border-indigo-700 ring-2 ring-indigo-200' : 'bg-white text-slate-700 border-indigo-200 hover:bg-indigo-50';
+        return `<button type="button" onclick="selectedDeepTerm='${t.id}';renderDeepTermCards();updateDeepTermPreview();" class="p-2.5 rounded-xl border text-left transition ${cls}">
+          <div class="text-[11px] font-extrabold leading-tight">${t.label}</div>
+          <div class="text-[10px] mt-1 ${isSel ? 'text-indigo-100' : 'text-slate-400'} font-semibold">全${qCnt}問</div>
+        </button>`;
+      }).join('');
+    }
+
+    function updateDeepTermPreview() {
+      const units = UNITS.filter(u => u.term === selectedDeepTerm);
+      document.getElementById('deepTermUnitsPreview').textContent = '収録単元：' + units.map(u => `「${u.name}」`).join('・');
+    }
+
+    function selectMode(mode) {
+      selectedMode = mode;
+      document.getElementById('panelSpeedConfig').classList.toggle('hidden', mode !== 'speed');
+      document.getElementById('panelDeepConfig').classList.toggle('hidden', mode !== 'deep');
+      document.getElementById('modeBtnSpeed').className = mode === 'speed' ? 'text-left p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50 ring-2 ring-emerald-100 transition' : 'text-left p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-emerald-300 transition';
+      document.getElementById('modeBtnDeep').className = mode === 'deep' ? 'text-left p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100 transition' : 'text-left p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-indigo-300 transition';
+    }
+
+    function selectDeepAxis(axis) {
+      selectedDeepAxis = axis;
+      document.getElementById('deepUnitPicker').classList.toggle('hidden', axis !== 'unit');
+      document.getElementById('deepTermPicker').classList.toggle('hidden', axis !== 'term');
+      document.getElementById('deepAxisUnit').className = axis === 'unit' ? 'px-3.5 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white transition' : 'px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-indigo-700 border border-indigo-200 transition';
+      document.getElementById('deepAxisTerm').className = axis === 'term' ? 'px-3.5 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white transition' : 'px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-indigo-700 border border-indigo-200 transition';
+    }
+
+    function renderFoundationModalList() {
+      document.getElementById('foundationList').innerHTML = UNITS.map(u => {
+        const tLabel = TERM_OPTIONS.find(t => t.id === u.term)?.label || u.term;
+        const cnt = QUESTIONS.filter(q => q.unitId === u.id).length;
+        return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-900"><span class="text-indigo-600 mr-1.5">${u.id}</span>${u.name}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">${tLabel}（${cnt}問）</span>
+          </div>
+          <p class="text-[11px] text-slate-600">${u.explain}</p>
+        </div>`;
+      }).join('');
+    }
+    function openFoundationModal() { document.getElementById('foundationModal').classList.remove('hidden'); }
+
+    function startQuiz() {
+      currentStudentName = document.getElementById('studentNameInput').value.trim() || '名前未入力';
+      if (selectedMode === 'speed') {
+        const maxIdx = TERM_OPTIONS.findIndex(t => t.id === selectedSpeedTerm);
+        currentQuestions = QUESTIONS.filter(q => q.quick && TERM_OPTIONS.findIndex(x => x.id === UNIT_MAP[q.unitId]?.term) <= maxIdx);
+        currentSessionMeta = { mode: 'speed', target: selectedSpeedTerm, label: `${TERM_OPTIONS[maxIdx]?.label || ''}まで`, axis: 'grade' };
+      } else if (selectedDeepAxis === 'term') {
+        currentQuestions = QUESTIONS.filter(q => UNIT_MAP[q.unitId]?.term === selectedDeepTerm);
+        currentSessionMeta = { mode: 'deep', target: selectedDeepTerm, label: TERM_OPTIONS.find(t => t.id === selectedDeepTerm)?.label || selectedDeepTerm, axis: 'unit' };
+      } else {
+        const u = UNIT_MAP[selectedDeepUnit];
+        currentQuestions = QUESTIONS.filter(q => q.unitId === selectedDeepUnit);
+        currentSessionMeta = { mode: 'deep', target: selectedDeepUnit, label: u ? u.name : selectedDeepUnit, axis: 'unit' };
+      }
+      if (currentQuestions.length === 0) { showToast('対象の問題がまだ登録されていません'); return; }
+      currentIndex = 0; answers = {};
+      currentQuestions.forEach(q => { delete q._shuffledBank; delete q._shuffledOptions; });
+      document.getElementById('viewStart').classList.add('hidden');
+      document.getElementById('viewResult').classList.add('hidden');
+      document.getElementById('viewQuiz').classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = currentQuestions[currentIndex];
+      const u = UNIT_MAP[q.unitId] || { name: q.unitId, term: '' };
+      document.getElementById('quizModeBadge').textContent = currentSessionMeta.mode === 'speed' ? '⚡スピード診断' : '🔍じっくり診断';
+      document.getElementById('quizStageBadge').textContent = TERM_OPTIONS.find(t => t.id === u.term)?.label || '';
+      document.getElementById('quizDomainBadge').textContent = DOMAIN_LABELS[q.domain];
+      document.getElementById('quizProgressText').textContent = `${currentIndex + 1} / ${currentQuestions.length} 問目`;
+      document.getElementById('quizProgressBar').style.width = `${Math.round(((currentIndex + 1) / currentQuestions.length) * 100)}%`;
+      document.getElementById('qUnitTag').textContent = u.name;
+      document.getElementById('qIdTag').textContent = q.id;
+      document.getElementById('qPrompt').textContent = q.prompt;
+      const pBox = document.getElementById('qPassageBox');
+      if (q.passage) { pBox.classList.remove('hidden'); pBox.textContent = q.passage; } else { pBox.classList.add('hidden'); }
+
+      const selected = answers[q.id];
+      const qOptEl = document.getElementById('qOptions');
+      const qReEl = document.getElementById('qReorderArea');
+      if (q.type === 'reorder') {
+        qOptEl.classList.add('hidden'); qReEl.classList.remove('hidden');
+        if (!q._shuffledBank) q._shuffledBank = [...q.words, ...(q.decoys || [])].map(w => (w === 'I' ? 'I' : w.toLowerCase())).sort(() => Math.random() - 0.5);
+        reorderSelection = (selected && Array.isArray(selected.reorderIdx)) ? [...selected.reorderIdx] : [];
+        renderReorderUI(q);
+      } else {
+        qOptEl.classList.remove('hidden'); qReEl.classList.add('hidden');
+        if (!q._shuffledOptions) {
+          q._shuffledOptions = [...q.options];
+          for (let i = q._shuffledOptions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [q._shuffledOptions[i], q._shuffledOptions[j]] = [q._shuffledOptions[j], q._shuffledOptions[i]];
+          }
+        }
+        const dispLabels = ['A', 'B', 'C', 'D'];
+        qOptEl.innerHTML = q._shuffledOptions.map((opt, idx) => {
+          const isSel = selected && selected.val === opt.val && !selected.dontKnow;
+          const cls = isSel ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-200' : 'border-slate-200 bg-white hover:border-emerald-400';
+          return `<button onclick="selectOption('${q.id}', '${opt.val}')" class="w-full text-left p-4 rounded-xl border-2 font-bold text-sm sm:text-base transition flex items-center gap-3 ${cls}">
+            <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0">${dispLabels[idx] || opt.val}</span><span>${opt.label}</span>
+          </button>`;
+        }).join('');
+      }
+      document.getElementById('prevBtn').disabled = currentIndex === 0;
+      document.getElementById('dontKnowPanel').classList.add('hidden');
+    }
+
+    function renderReorderUI(q) {
+      const bank = q._shuffledBank || [];
+      document.getElementById('reorderAssembled').innerHTML = reorderSelection.length === 0
+        ? '<span class="text-xs text-slate-400 font-semibold">下の単語をタップして英文を組み立ててください</span>'
+        : reorderSelection.map((bIdx, pos) => `<button type="button" onclick="reorderSelection.splice(${pos},1);renderReorderUI(currentQuestions[currentIndex]);" class="px-3 py-1.5 bg-indigo-600 text-white text-sm font-bold rounded-lg">${bank[bIdx]}</button>`).join('');
+      document.getElementById('reorderBank').innerHTML = bank.map((w, bIdx) => {
+        const used = reorderSelection.includes(bIdx);
+        return `<button type="button" ${used ? 'disabled' : ''} onclick="if(!reorderSelection.includes(${bIdx})){reorderSelection.push(${bIdx});renderReorderUI(currentQuestions[currentIndex]);}" class="px-3.5 py-2 text-sm font-bold rounded-xl border-2 ${used ? 'bg-slate-100 text-slate-300 border-slate-200' : 'bg-white text-slate-800 border-slate-300 hover:border-indigo-500'}">${w}</button>`;
+      }).join('');
+    }
+    function clearReorder() { reorderSelection = []; renderReorderUI(currentQuestions[currentIndex]); }
+    function submitReorder() {
+      const q = currentQuestions[currentIndex];
+      if (reorderSelection.length === 0) { showToast('単語をタップしてください'); return; }
+      const userStr = reorderSelection.map(bIdx => q._shuffledBank[bIdx]).join(' ').replace(/\s+/g, ' ').trim();
+      const isOk = userStr.toLowerCase() === q.correctAns.toLowerCase();
+      answers[q.id] = { val: userStr, stuLabel: userStr, reorderIdx: [...reorderSelection], correct: isOk, note: isOk ? '' : `並べ替え語順ミス`, dontKnow: false };
+      goNext();
+    }
+    function selectOption(qId, val) {
+      const q = currentQuestions.find(item => item.id === qId);
+      const opt = q.options.find(o => o.val === val);
+      answers[qId] = { val, stuLabel: opt.label || String(val), correct: Boolean(opt.correct), note: opt.note || '', dontKnow: false };
+      goNext();
+    }
+    function abortQuiz() { if (confirm('テストを途中でやめて戻りますか？')) restartToStart(); }
+    function toggleDontKnowPanel() { document.getElementById('dontKnowPanel').classList.toggle('hidden'); }
+    function markDontKnowWithReason(reason) {
+      const q = currentQuestions[currentIndex];
+      answers[q.id] = { val: null, stuLabel: '未回答／わからない', correct: false, note: `【わからない】${reason}`, dontKnow: true };
+      goNext();
+    }
+    function prevQuestion() { if (currentIndex > 0) { currentIndex--; renderQuestion(); } }
+    function goNext() { if (currentIndex < currentQuestions.length - 1) { currentIndex++; renderQuestion(); } else finishQuiz(); }
+
+    function buildReportFromAnswers(name, dateStr, meta, targetQs, ansMap) {
+      const total = targetQs.length;
+      const correctCount = targetQs.filter(q => ansMap[q.id]?.correct).length;
+      let groupStats = []; let firstWeak = null;
+      if (meta.mode === 'speed') {
+        const activeGrades = GRADE_ORDER.filter(g => targetQs.some(q => UNIT_MAP[q.unitId]?.grade === g));
+        groupStats = activeGrades.map(g => {
+          const qs = targetQs.filter(q => UNIT_MAP[q.unitId]?.grade === g);
+          const ok = qs.filter(q => ansMap[q.id]?.correct).length;
+          const rate = qs.length > 0 ? Math.round((ok / qs.length) * 100) : 0;
+          const status = rate >= 80 ? 'ok' : (rate >= 50 ? 'warn' : 'ng');
+          if (!firstWeak && status !== 'ok') firstWeak = { label: GRADE_LABELS[g], ok, total: qs.length, rate };
+          return { label: GRADE_LABELS[g], ok, total: qs.length, rate, status };
+        });
+      } else {
+        const unitIds = [...new Set(targetQs.map(q => q.unitId))];
+        groupStats = unitIds.map(uid => {
+          const u = UNIT_MAP[uid];
+          const qs = targetQs.filter(q => q.unitId === uid);
+          const ok = qs.filter(q => ansMap[q.id]?.correct).length;
+          const rate = qs.length > 0 ? Math.round((ok / qs.length) * 100) : 0;
+          const status = rate >= 80 ? 'ok' : (rate >= 50 ? 'warn' : 'ng');
+          if (!firstWeak && status !== 'ok') firstWeak = { label: u ? u.name : uid, ok, total: qs.length, rate };
+          return { label: u ? u.name : uid, ok, total: qs.length, rate, status };
+        });
+      }
+      const domainStats = ['vocab', 'grammar', 'reading'].map(d => {
+        const qs = targetQs.filter(q => q.domain === d);
+        if (qs.length === 0) return null;
+        const ok = qs.filter(q => ansMap[q.id]?.correct).length;
+        return { domain: d, label: DOMAIN_LABELS[d], ok, total: qs.length, rate: Math.round((ok / qs.length) * 100) };
+      }).filter(Boolean);
+      const allItems = targetQs.map(q => {
+        const u = UNIT_MAP[q.unitId];
+        const info = ansMap[q.id] || { correct: false, note: '未回答', stuLabel: '未回答／わからない' };
+        const correctOpt = Array.isArray(q.options) ? q.options.find(o => o.correct) : null;
+        const ansText = q.displayAns || q.correctAns || (correctOpt ? correctOpt.label : '');
+        const stuText = info.stuLabel || (info.val ? String(info.val) : '未回答／わからない');
+        const memoText = info.correct ? '' : (info.note || '誤答');
+        return {
+          id: q.id,
+          unitId: q.unitId,
+          unitName: u ? u.name : q.unitId,
+          termLabel: TERM_OPTIONS.find(t => t.id === u?.term)?.label || '',
+          domain: DOMAIN_LABELS[q.domain],
+          prompt: q.prompt || '',
+          passage: q.passage || '',
+          ans: ansText,
+          stu: stuText,
+          correct: Boolean(info.correct),
+          note: info.correct ? '正解' : (memoText || '誤答'),
+          memo: memoText,
+          advice: q.advice || '',
+          explain: u ? u.explain : ''
+        };
+      });
+
+      // 単元別集計（常に日本語の単元名 u をキーにする）
+      const unitOrder = [...new Set(targetQs.map(q => q.unitId))];
+      const unitsSummary = unitOrder.map(uid => {
+        const u = UNIT_MAP[uid];
+        const uName = u ? u.name : uid;
+        const qs = targetQs.filter(q => q.unitId === uid);
+        const ok = qs.filter(q => ansMap[q.id]?.correct).length;
+        const uRate = qs.length > 0 ? Math.round((ok / qs.length) * 100) : 0;
+        return { u: uName, ok, total: qs.length, rate: uRate };
+      });
+
+      // 優先して復習すべき単元 TOP3（正答率が低い順、100%未満の単元を最大3つ）
+      const top3 = [...unitsSummary]
+        .filter(x => x.rate < 100)
+        .sort((a, b) => a.rate - b.rate || (b.total - b.ok) - (a.total - a.ok))
+        .slice(0, 3)
+        .map(x => x.u);
+
+      const overallRate = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+      return {
+        id: 'eng_v4_' + Date.now(),
+        date: dateStr,
+        name,
+        meta,
+        correctCount,
+        total,
+        rate: overallRate,
+        unitsSummary,
+        top3,
+        firstWeak,
+        groupStats,
+        domainStats,
+        wrongItems: allItems.filter(it => !it.correct),
+        allItems
+      };
+    }
+
+    function finishQuiz() {
+      const report = buildReportFromAnswers(currentStudentName, new Date().toLocaleDateString('ja-JP'), currentSessionMeta, currentQuestions, answers);
+      lastReport = report;
+      const hist = loadHistory(); hist.unshift(report); saveHistory(hist.slice(0, 50));
+      renderResult(report);
+    }
+
+    function renderResult(r) {
+      document.getElementById('viewQuiz').classList.add('hidden');
+      document.getElementById('viewResult').classList.remove('hidden');
+      document.getElementById('resultModePill').textContent = r.meta.mode === 'speed' ? '⚡スピード診断 完了' : `🔍じっくり診断（${r.meta.label}）完了`;
+      document.getElementById('resultTitle').textContent = `${r.name} さんの英語診断レポート`;
+      document.getElementById('resultSub').textContent = `診断日：${r.date} ｜ 対象：${r.meta.label}（全${r.total}問）`;
+      document.getElementById('resultScore').textContent = `${r.correctCount} / ${r.total}`;
+      const alertEl = document.getElementById('upstreamAlert');
+      if (!r.firstWeak) {
+        alertEl.className = 'rounded-2xl p-4 sm:p-5 border-2 bg-emerald-50 border-emerald-400 text-emerald-950';
+        alertEl.innerHTML = `<div class="text-sm font-extrabold">🎉 合格ライン（80%以上）クリア！</div><p class="text-xs mt-1">大きな抜けはありません。間違えた問題だけ確認しましょう。</p>`;
+      } else {
+        alertEl.className = 'rounded-2xl p-4 sm:p-5 border-2 bg-rose-50 border-rose-400 text-rose-950';
+        alertEl.innerHTML = `<div class="text-xs font-bold text-rose-700">🎯 最優先で復習すべき範囲</div><div class="text-lg font-extrabold">「${r.firstWeak.label}」（${r.firstWeak.ok}/${r.firstWeak.total}問＝${r.firstWeak.rate}%）</div>`;
+      }
+      document.getElementById('domainBarChart').innerHTML = (r.domainStats || []).map(d => {
+        const cls = d.rate >= 80 ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : (d.rate >= 50 ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-rose-50 border-rose-300 text-rose-900');
+        const bar = d.rate >= 80 ? 'bg-emerald-500' : (d.rate >= 50 ? 'bg-amber-400' : 'bg-rose-500');
+        return `<div class="border rounded-xl p-3.5 space-y-2 ${cls}"><div class="flex justify-between text-xs font-bold"><span>${d.label}</span><span>${d.ok}/${d.total}問 (${d.rate}%)</span></div><div class="w-full h-2.5 bg-white/70 rounded-full overflow-hidden"><div class="${bar} h-full rounded-full" style="width:${Math.max(d.rate,4)}%"></div></div></div>`;
+      }).join('');
+      document.getElementById('groupBarChart').innerHTML = (r.groupStats || []).map(s => {
+        const barColor = s.status === 'ok' ? 'bg-emerald-500' : (s.status === 'warn' ? 'bg-amber-400' : 'bg-rose-500');
+        const badgeCls = s.status === 'ok' ? 'bg-emerald-100 text-emerald-800' : (s.status === 'warn' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+        const badgeText = s.status === 'ok' ? '◎ 定着' : (s.status === 'warn' ? '△ 要復習' : '× 優先');
+        return `<div class="flex items-center gap-3"><div class="w-32 sm:w-44 shrink-0 text-xs font-bold text-slate-700 truncate">${s.label}</div><div class="flex-1 h-5 bg-slate-100 rounded-full overflow-hidden relative"><div class="${barColor} h-full rounded-full" style="width:${Math.max(s.rate,4)}%"></div><span class="absolute inset-0 flex items-center justify-end pr-2 text-[10px] font-extrabold ${s.rate>=85?'text-white':'text-slate-700'}">${s.ok}/${s.total}問 (${s.rate}%)</span></div><span class="w-16 text-center shrink-0 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${badgeCls}">${badgeText}</span></div>`;
+      }).join('');
+      renderDetailBreakdown();
+    }
+
+    function renderDetailBreakdown() {
+      const r = lastReport; if (!r) return;
+      const hideCorrect = document.getElementById('hideCorrectCheckbox')?.checked ?? true;
+      const list = hideCorrect ? r.allItems.filter(it => !it.correct) : r.allItems;
+      document.getElementById('detailBreakdown').innerHTML = list.length === 0
+        ? '<div class="text-xs text-emerald-700 font-bold bg-emerald-50 p-3 rounded-xl">表示する項目はありません。</div>'
+        : list.map(it => {
+          const badge = it.correct
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">◎ 正解</span>'
+            : (it.stu === '未回答／わからない'
+              ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold shrink-0">？ わからない</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold shrink-0">× ミス</span>');
+          return `<details open class="border ${it.correct?'border-emerald-200 bg-emerald-50/40':'border-rose-200 bg-rose-50/30'} rounded-xl overflow-hidden">
+            <summary class="cursor-pointer p-3.5 flex items-center justify-between gap-2 list-none">
+              <div class="flex items-center gap-2 flex-wrap text-xs font-bold">
+                ${badge}
+                <span>【${it.termLabel}】${it.unitName}</span>
+                <span class="text-slate-400 font-mono">${it.id}</span>
+              </div>
+              <span class="chev text-xs text-indigo-700 shrink-0">▼</span>
+            </summary>
+            <div class="p-3.5 border-t border-slate-200 bg-white text-xs space-y-2.5">
+              ${it.prompt ? `<div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-800 font-semibold leading-relaxed"><span class="text-[10px] font-extrabold text-slate-500 block mb-0.5">問題</span>${it.prompt}</div>` : ''}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="rounded-lg p-2.5 border ${it.correct?'bg-emerald-50 border-emerald-200 text-emerald-900':'bg-rose-50 border-rose-200 text-rose-900'}">
+                  <span class="text-[10px] font-extrabold block mb-0.5 opacity-80">生徒の解答</span>
+                  <div class="font-bold text-sm">${it.stu || '未回答／わからない'}</div>
+                </div>
+                <div class="rounded-lg p-2.5 border bg-emerald-50 border-emerald-300 text-emerald-950">
+                  <span class="text-[10px] font-extrabold block mb-0.5 opacity-80">正解</span>
+                  <div class="font-bold text-sm">${it.ans || '—'}</div>
+                </div>
+              </div>
+              ${!it.correct ? `<div class="rounded-lg p-2.5 bg-amber-50 border border-amber-200 text-amber-950 font-semibold"><span class="text-[10px] font-extrabold text-amber-800 mr-1.5">つまずき理由・メモ：</span>${it.memo || it.note}</div>` : ''}
+              <div class="text-slate-700 leading-relaxed">💡 ${it.advice}</div>
+              <div class="text-emerald-900 bg-slate-50 border border-slate-200 p-2 rounded"><strong>✅ 合格基準：</strong>${it.explain}</div>
+            </div>
+          </details>`;
+        }).join('');
+    }
+
+    function copyShareCode() {
+      if (!lastReport) return;
+      const payload = {
+        v: 4,
+        n: lastReport.name || '名前未入力',
+        d: lastReport.date || new Date().toLocaleDateString('ja-JP'),
+        s: '英語',
+        l: lastReport.meta?.label || '全範囲',
+        score: lastReport.correctCount ?? 0,
+        total: lastReport.total ?? 0,
+        rate: lastReport.rate ?? (lastReport.total > 0 ? Math.round((lastReport.correctCount / lastReport.total) * 100) : 0),
+        units: (lastReport.unitsSummary || []).map(u => ({
+          u: u.u,
+          ok: u.ok,
+          total: u.total,
+          rate: u.rate
+        })),
+        top3: Array.isArray(lastReport.top3) ? lastReport.top3.slice(0, 3) : [],
+        a: (lastReport.allItems || []).map(it => ({
+          id: it.id,
+          u: it.unitName,
+          ok: it.correct ? 1 : 0,
+          q: it.prompt || '',
+          ans: it.ans || '',
+          stu: it.stu || (it.correct ? (it.ans || '') : '未回答／わからない'),
+          memo: it.correct ? '' : (it.memo || it.note || '')
+        }))
+      };
+      copyText(`PLAINS_ENG_DIAG:${JSON.stringify(payload)}`, '診断結果（v4形式）をコピーしました！CRMやLINEにそのまま貼り付けられます');
+    }
+    function copyCrmReport() {
+      if (!lastReport) return;
+      copyText(`【英語診断】${lastReport.name}（${lastReport.date}）${lastReport.meta.label}：${lastReport.correctCount}/${lastReport.total}問`, '講師用テキストをコピーしました');
+    }
+    function openImportModal() { document.getElementById('importCodeInput').value = ''; document.getElementById('importModal').classList.remove('hidden'); }
+    function importDiagCode() {
+      const raw = document.getElementById('importCodeInput').value.trim();
+      const idx = raw.indexOf('PLAINS_ENG_DIAG:');
+      if (idx === -1) { alert('コードが見つかりません'); return; }
+      try {
+        const parsed = JSON.parse(raw.slice(idx + 16).trim());
+        const ansMap = {}; const ids = [];
+        (parsed.a || []).forEach(item => {
+          if (Array.isArray(item)) {
+            ansMap[item[0]] = { correct: item[1]===1, note: item[2]||'', stuLabel: item[1]===1 ? '' : '未回答／わからない' };
+            ids.push(item[0]);
+          } else if (item && item.id) {
+            ansMap[item.id] = { correct: item.ok===1, note: item.memo||'', stuLabel: item.stu||'未回答／わからない' };
+            ids.push(item.id);
+          }
+        });
+        const targetQs = ids.map(id => QUESTION_MAP[id]).filter(Boolean);
+        const report = buildReportFromAnswers(parsed.n||'生徒', parsed.d||'', { mode: parsed.m||'speed', target: parsed.t||'3-3', label: parsed.l||'復元' }, targetQs, ansMap);
+        lastReport = report; const hist = loadHistory(); hist.unshift(report); saveHistory(hist.slice(0,50));
+        document.getElementById('importModal').classList.add('hidden');
+        document.getElementById('viewStart').classList.add('hidden');
+        document.getElementById('viewQuiz').classList.add('hidden');
+        renderResult(report);
+      } catch (e) { alert('読み込みに失敗しました'); }
+    }
+    function copyText(text, msg) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showToast(msg); }
+    function loadHistory() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]'); } catch (e) { return []; } }
+    function saveHistory(list) { try { localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(list)); } catch (e) {} updateHistoryBadge(); }
+    function updateHistoryBadge() { document.getElementById('historyCountBadge').textContent = String(loadHistory().length); }
+    function restartToStart() { document.getElementById('viewResult').classList.add('hidden'); document.getElementById('viewQuiz').classList.add('hidden'); document.getElementById('viewStart').classList.remove('hidden'); }
+    function openHistoryModal() {
+      const list = loadHistory();
+      document.getElementById('historyList').innerHTML = list.length === 0 ? '<div class="text-center py-6 text-xs text-slate-400">履歴なし</div>' : list.map((r,i) => `<div class="border rounded-xl p-3 flex justify-between items-center text-xs"><span class="font-bold">${r.name} (${r.date}) ${r.correctCount}/${r.total}</span><div class="flex gap-1.5"><button onclick="lastReport=loadHistory()[${i}];document.getElementById('historyModal').classList.add('hidden');document.getElementById('viewStart').classList.add('hidden');renderResult(lastReport);" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 font-bold rounded">開く</button><button onclick="const l=loadHistory();l.splice(${i},1);saveHistory(l);openHistoryModal();" class="px-2 py-1 bg-rose-50 text-rose-600 font-bold rounded">削除</button></div></div>`).join('');
+      document.getElementById('historyModal').classList.remove('hidden');
+    }
+    function clearHistory() { if (confirm('すべて消去しますか？')) { saveHistory([]); openHistoryModal(); } }
+    function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 2400); }
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
