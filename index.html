@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>学楽塾プレインズ 英語「現在地＆遡り」総合診断 v4.0</title>
+  <title>学楽塾プレインズ 英語「現在地＆遡り」総合診断 v4.1（根拠チェック拡張型）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +34,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">英語「現在地＆遡り」総合診断</h1>
-          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">v4.0</span>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">v4.1</span>
         </div>
         <p class="text-[11px] text-slate-500 font-medium">学楽塾プレインズ ｜ 全25単元の箱＆問題データ分離（english_questions.js）</p>
       </div>
@@ -169,6 +169,18 @@
           </div>
         </div>
 
+        <!-- ステップ②：なぜその答えを選んだか（拡張型：問題専用理由 or 共通思考パターン） -->
+        <div id="reasonStepPanel" class="hidden bg-indigo-50/80 border-2 border-indigo-300 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-xs sm:text-sm font-extrabold text-indigo-950">
+              🧠 ステップ②：<span id="reasonSelectedOptBadge" class="inline-block px-2 py-0.5 rounded bg-indigo-600 text-white text-xs mr-1"></span>を選んだ理由は？
+            </div>
+            <button type="button" onclick="cancelPendingSelection()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline">答えを選び直す</button>
+          </div>
+          <p class="text-[11px] text-indigo-800 font-medium">※いちばん近い思考・根拠を1つタップすると確定して次の問題へ進みます。</p>
+          <div id="reasonOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
         <div class="pt-3 border-t border-slate-100 space-y-3">
           <div class="flex items-center justify-between gap-3">
             <button id="prevBtn" onclick="prevQuestion()" class="px-4 py-3 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition disabled:opacity-40 shrink-0">← 前の問題</button>
@@ -296,6 +308,15 @@
     let currentIndex = 0;
     let answers = {};
     let reorderSelection = [];
+    const DEFAULT_REASON_OPTIONS = [
+      { id: 'time',    label: '🕒 時間の目印（yesterday / tomorrow 等）で判断', isGuess: false },
+      { id: 'subject', label: '👤 主語（I / you / he / 複数 等）で判断',         isGuess: false },
+      { id: 'link',    label: '🔗 直前・直後の単語や品詞のつながりで判断',       isGuess: false },
+      { id: 'order',   label: '📐 語順・文の型（疑問文・SVO 等）で判断',         isGuess: false },
+      { id: 'meaning', label: '📖 単語・熟語の意味から判断',                     isGuess: false },
+      { id: 'guess',   label: '🎲 なんとなく・消去法・勘で選んだ',               isGuess: true }
+    ];
+    let pendingChoice = null; // { qId, val, stuLabel, correct, note, reorderIdx }
     let currentStudentName = '';
     let currentSessionMeta = { mode: 'speed', label: '全範囲', axis: 'grade' };
     let lastReport = null;
@@ -467,6 +488,7 @@
       }
       document.getElementById('prevBtn').disabled = currentIndex === 0;
       document.getElementById('dontKnowPanel').classList.add('hidden');
+      const rPanel = document.getElementById('reasonStepPanel'); if (rPanel) rPanel.classList.add('hidden'); pendingChoice = null;
     }
 
     function renderReorderUI(q) {
@@ -485,14 +507,68 @@
       if (reorderSelection.length === 0) { showToast('単語をタップしてください'); return; }
       const userStr = reorderSelection.map(bIdx => q._shuffledBank[bIdx]).join(' ').replace(/\s+/g, ' ').trim();
       const isOk = userStr.toLowerCase() === q.correctAns.toLowerCase();
-      answers[q.id] = { val: userStr, stuLabel: userStr, reorderIdx: [...reorderSelection], correct: isOk, note: isOk ? '' : `並べ替え語順ミス`, dontKnow: false };
+      openReasonStep(q, { qId: q.id, val: userStr, stuLabel: userStr, reorderIdx: [...reorderSelection], correct: isOk, note: isOk ? '' : '並べ替え語順ミス' });
+    }
+    function openReasonStep(q, pending) {
+      pendingChoice = pending;
+      document.getElementById('reasonSelectedOptBadge').textContent = pending.stuLabel.length > 24 ? pending.stuLabel.slice(0, 24) + '…' : pending.stuLabel;
+      const panel = document.getElementById('reasonStepPanel');
+      const grid = document.getElementById('reasonOptionsGrid');
+
+      // パターンB：問題データ(english_questions.js)に q.reasonOptions があれば優先表示、なければ共通思考パターンにフォールバック
+      const opts = (Array.isArray(q.reasonOptions) && q.reasonOptions.length > 0)
+        ? q.reasonOptions
+        : DEFAULT_REASON_OPTIONS;
+
+      grid.innerHTML = opts.map((r, idx) => {
+        const cls = r.isGuess
+          ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950'
+          : 'bg-white hover:bg-indigo-100 border-indigo-200 text-slate-800';
+        return `<button type="button" onclick="confirmWithReason(${idx})" class="text-left px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold transition shadow-xs active:scale-[0.99] ${cls}">${r.label}</button>`;
+      }).join('');
+
+      panel.classList.remove('hidden');
+      document.getElementById('dontKnowPanel').classList.add('hidden');
+      const rPanel = document.getElementById('reasonStepPanel'); if (rPanel) rPanel.classList.add('hidden'); pendingChoice = null;
+    }
+
+    function confirmWithReason(rIdx) {
+      if (!pendingChoice) return;
+      const q = currentQuestions.find(item => item.id === pendingChoice.qId);
+      const opts = (Array.isArray(q.reasonOptions) && q.reasonOptions.length > 0)
+        ? q.reasonOptions
+        : DEFAULT_REASON_OPTIONS;
+      const chosenReason = opts[rIdx] || { id: 'unknown', label: '理由未選択', isGuess: true };
+
+      answers[pendingChoice.qId] = {
+        ...pendingChoice,
+        reasonId: chosenReason.id || ('r' + rIdx),
+        reasonLabel: chosenReason.label,
+        isGuess: Boolean(chosenReason.isGuess),
+        dontKnow: false
+      };
+      pendingChoice = null;
+      document.getElementById('reasonStepPanel').classList.add('hidden');
       goNext();
     }
+
+    function cancelPendingSelection() {
+      pendingChoice = null;
+      document.getElementById('reasonStepPanel').classList.add('hidden');
+    }
+
     function selectOption(qId, val) {
       const q = currentQuestions.find(item => item.id === qId);
       const opt = q.options.find(o => o.val === val);
-      answers[qId] = { val, stuLabel: opt.label || String(val), correct: Boolean(opt.correct), note: opt.note || '', dontKnow: false };
-      goNext();
+      const pending = { qId, val, stuLabel: opt.label || String(val), correct: Boolean(opt.correct), note: opt.note || '' };
+      // 選択中のハイライトを更新
+      document.querySelectorAll('#qOptions button').forEach(btn => {
+        const isThis = btn.getAttribute('onclick')?.includes(`'${val}'`);
+        btn.className = isThis
+          ? 'w-full text-left p-4 rounded-xl border-2 font-bold text-sm sm:text-base transition flex items-center gap-3 border-emerald-600 bg-emerald-50 ring-2 ring-emerald-200'
+          : 'w-full text-left p-4 rounded-xl border-2 font-bold text-sm sm:text-base transition flex items-center gap-3 border-slate-200 bg-white opacity-70 hover:opacity-100 hover:border-emerald-400';
+      });
+      openReasonStep(q, pending);
     }
     function abortQuiz() { if (confirm('テストを途中でやめて戻りますか？')) restartToStart(); }
     function toggleDontKnowPanel() { document.getElementById('dontKnowPanel').classList.toggle('hidden'); }
@@ -554,8 +630,10 @@
           ans: ansText,
           stu: stuText,
           correct: Boolean(info.correct),
-          note: info.correct ? '正解' : (memoText || '誤答'),
-          memo: memoText,
+          isGuess: Boolean(info.isGuess),
+          reasonLabel: info.reasonLabel || (info.dontKnow ? '【わからない】' : ''),
+          note: info.correct ? (info.isGuess ? '正解（根拠あいまい・勘）' : '正解') : (memoText || '誤答'),
+          memo: info.isGuess ? (memoText ? memoText + ' / ' : '') + '根拠：' + (info.reasonLabel || '勘') : memoText,
           advice: q.advice || '',
           explain: u ? u.explain : ''
         };
@@ -637,12 +715,14 @@
     function renderDetailBreakdown() {
       const r = lastReport; if (!r) return;
       const hideCorrect = document.getElementById('hideCorrectCheckbox')?.checked ?? true;
-      const list = hideCorrect ? r.allItems.filter(it => !it.correct) : r.allItems;
+      const list = hideCorrect ? r.allItems.filter(it => !it.correct || it.isGuess) : r.allItems;
       document.getElementById('detailBreakdown').innerHTML = list.length === 0
         ? '<div class="text-xs text-emerald-700 font-bold bg-emerald-50 p-3 rounded-xl">表示する項目はありません。</div>'
         : list.map(it => {
-          const badge = it.correct
-            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">◎ 正解</span>'
+          const badge = (it.correct && it.isGuess)
+            ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold shrink-0">△ 正解（勘・要確認）</span>'
+            : it.correct
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">◎ 正解（根拠あり）</span>'
             : (it.stu === '未回答／わからない'
               ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold shrink-0">？ わからない</span>'
               : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold shrink-0">× ミス</span>');
@@ -667,7 +747,8 @@
                   <div class="font-bold text-sm">${it.ans || '—'}</div>
                 </div>
               </div>
-              ${!it.correct ? `<div class="rounded-lg p-2.5 bg-amber-50 border border-amber-200 text-amber-950 font-semibold"><span class="text-[10px] font-extrabold text-amber-800 mr-1.5">つまずき理由・メモ：</span>${it.memo || it.note}</div>` : ''}
+              ${it.reasonLabel ? `<div class="rounded-lg p-2.5 ${it.isGuess ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-indigo-50 border-indigo-200 text-indigo-950'} border font-semibold"><span class="text-[10px] font-extrabold mr-1.5">🧠 選んだ理由：</span>${it.reasonLabel}</div>` : ''}
+              ${!it.correct ? `<div class="rounded-lg p-2.5 bg-rose-50 border border-rose-200 text-rose-950 font-semibold"><span class="text-[10px] font-extrabold text-rose-800 mr-1.5">つまずき理由・メモ：</span>${it.memo || it.note}</div>` : ''}
               <div class="text-slate-700 leading-relaxed">💡 ${it.advice}</div>
               <div class="text-emerald-900 bg-slate-50 border border-slate-200 p-2 rounded"><strong>✅ 合格基準：</strong>${it.explain}</div>
             </div>
@@ -700,7 +781,9 @@
           q: it.prompt || '',
           ans: it.ans || '',
           stu: it.stu || (it.correct ? (it.ans || '') : '未回答／わからない'),
-          memo: it.correct ? '' : (it.memo || it.note || '')
+          reason: it.reasonLabel || '',
+          guess: it.isGuess ? 1 : 0,
+          memo: it.correct ? (it.isGuess ? '勘・根拠あいまい' : '') : (it.memo || it.note || '')
         }))
       };
       copyText(`PLAINS_ENG_DIAG:${JSON.stringify(payload)}`, '診断結果（v4形式）をコピーしました！CRMやLINEにそのまま貼り付けられます');
